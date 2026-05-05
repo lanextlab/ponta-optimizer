@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pontaポイント最適化ガイド</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --coral: #D85A30;
+  --blue:  #185FA5;
+  --green: #1d9e75;
+  --gray:  #888780;
+  --amber: #BA7517;
+  --bg:    #0f0f0f;
+  --bg2:   #1a1a1a;
+  --bg3:   #222;
+  --border:#2e2e2e;
+  --text:  #e8e6e0;
+  --muted: #888;
+  --mono:  'DM Mono', monospace;
+  --sans:  'Noto Sans JP', sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  font-weight:300;
+  line-height:1.8;
+  min-height:100vh;
+}
+
+/* ヘッダー */
+header{
+  border-bottom:1px solid var(--border);
+  padding:3rem 2rem 2rem;
+  max-width:960px;
+  margin:0 auto;
+}
+.tag{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:.1em;
+  color:var(--coral);
+  text-transform:uppercase;
+  margin-bottom:.75rem;
+}
+h1{
+  font-size:clamp(1.6rem,4vw,2.6rem);
+  font-weight:500;
+  letter-spacing:-.02em;
+  line-height:1.3;
+  margin-bottom:.5rem;
+}
+.subtitle{
+  color:var(--muted);
+  font-size:.9rem;
+}
+
+/* メインコンテンツ */
+main{max-width:960px;margin:0 auto;padding:2rem;}
+
+/* セクション */
+section{margin-bottom:3rem;}
+.section-label{
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.15em;
+  color:var(--muted);
+  text-transform:uppercase;
+  margin-bottom:1rem;
+  padding-bottom:.5rem;
+  border-bottom:1px solid var(--border);
+}
+h2{font-size:1.1rem;font-weight:500;margin-bottom:1rem;color:var(--text);}
+p{color:#b0aca4;font-size:.92rem;margin-bottom:.75rem;}
+
+/* カード */
+.card{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:1.5rem;
+  margin-bottom:1rem;
+}
+
+/* 条件バッジ */
+.badge{
+  display:inline-block;
+  font-family:var(--mono);
+  font-size:11px;
+  padding:2px 8px;
+  border-radius:3px;
+  margin:2px 4px 2px 0;
+}
+.b-ok { background:rgba(29,158,117,.15); color:#1d9e75; border:1px solid rgba(29,158,117,.3);}
+.b-no { background:rgba(136,135,128,.1); color:var(--muted); border:1px solid var(--border);}
+
+/* テーブル */
+table{width:100%;border-collapse:collapse;font-size:.88rem;}
+th{
+  text-align:left;
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.08em;
+  color:var(--muted);
+  padding:.6rem .8rem;
+  border-bottom:1px solid var(--border);
+}
+td{
+  padding:.65rem .8rem;
+  border-bottom:1px solid rgba(46,46,46,.6);
+  vertical-align:top;
+}
+tr:last-child td{border-bottom:none;}
+.rate{
+  font-family:var(--mono);
+  font-weight:500;
+}
+.r1{ color:var(--coral); }
+.r2{ color:var(--blue);  }
+.r3{ color:var(--green); }
+.r4{ color:var(--gray);  }
+
+/* 凡例 */
+.legend{display:flex;flex-wrap:wrap;gap:10px 20px;margin-bottom:1.25rem;}
+.leg-item{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);}
+.leg-line{width:28px;height:3px;border-radius:2px;flex-shrink:0;}
+
+/* グラフコンテナ */
+.chart-wrap{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:1.5rem 1rem 1rem;
+}
+.chart-inner{position:relative;width:100%;height:420px;}
+
+/* フェーズ説明 */
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;margin-top:1.5rem;}
+.phase-card{
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:1rem;
+}
+.phase-num{
+  font-family:var(--mono);
+  font-size:11px;
+  font-weight:500;
+  margin-bottom:.4rem;
+}
+.phase-title{font-size:.88rem;font-weight:500;margin-bottom:.3rem;}
+.phase-detail{font-size:.8rem;color:var(--muted);line-height:1.6;}
+.phase-cap{
+  font-family:var(--mono);
+  font-size:.78rem;
+  margin-top:.4rem;
+  padding:.2rem .5rem;
+  border-radius:3px;
+  display:inline-block;
+}
+
+/* 計算式 */
+.formula-block{
+  background:var(--bg3);
+  border-left:2px solid var(--border);
+  padding:1rem 1.25rem;
+  font-family:var(--mono);
+  font-size:.82rem;
+  color:#b0aca4;
+  line-height:2;
+  border-radius:0 6px 6px 0;
+  margin:.75rem 0;
+}
+.formula-block .hl{ color:var(--coral); }
+.formula-block .hl2{ color:var(--blue); }
+.formula-block .hl3{ color:var(--green); }
+
+/* フッター */
+footer{
+  border-top:1px solid var(--border);
+  padding:1.5rem 2rem;
+  text-align:center;
+  font-size:.8rem;
+  color:var(--muted);
+  max-width:960px;
+  margin:0 auto;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="tag">Ponta Point Strategy</div>
+  <h1>Pontaポイント最適化ガイド<br><span style="font-weight:300;font-size:.7em;color:var(--muted);">au PAY ゴールドカード ✕ リクルートカード</span></h1>
+  <p class="subtitle">auマネ活プラン+ ／ Pontaパス加入 ／ au回線あり ／ ETCあり ／ ローソンほぼ毎日利用</p>
+</header>
+
+<main>
+
+  <!-- 前提条件 -->
+  <section>
+    <div class="section-label">01 — 前提条件</div>
+    <div class="card">
+      <h2>適用されている特典・条件</h2>
+      <p>このグラフは以下の条件を満たしている場合の計算です。</p>
+      <p>
+        <span class="badge b-ok">✓ auマネ活プラン+加入</span>
+        <span class="badge b-ok">✓ Pontaパス加入</span>
+        <span class="badge b-ok">✓ au回線登録あり</span>
+        <span class="badge b-ok">✓ ETCカード利用あり</span>
+        <span class="badge b-ok">✓ ローソン月15回以上利用</span>
+        <span class="badge b-ok">✓ Pontaパス毎月エントリー済み</span>
+        <span class="badge b-no">✗ auじぶん銀行 利用なし</span>
+        <span class="badge b-no">✗ auでんき 利用なし</span>
+        <span class="badge b-no">✗ 家族カード なし</span>
+        <span class="badge b-no">✗ auひかり 利用なし</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- 各決済手段の還元率 -->
+  <section>
+    <div class="section-label">02 — 各決済手段の還元率と上限</div>
+    <div class="card" style="padding:0;">
+      <table>
+        <thead>
+          <tr>
+            <th>決済手段</th>
+            <th>内訳</th>
+            <th>実効還元率</th>
+            <th>上限</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span style="color:var(--coral);font-weight:500;">ローソン auコード払い<br>（ブースト有効中）</span></td>
+            <td style="font-size:.82rem;">コード払い 5%<br>オートチャージ 2%<br>Pontaパスブースト 6.5%</td>
+            <td><span class="rate r1">13.5%</span></td>
+            <td style="font-size:.82rem;">ブースト上限 1,500P<br>→ 約23,000円で到達</td>
+          </tr>
+          <tr>
+            <td><span style="color:var(--coral);">ローソン auコード払い<br>（ブースト上限後）</span></td>
+            <td style="font-size:.82rem;">コード払い 5%<br>オートチャージ 2%</td>
+            <td><span class="rate r1">7%</span></td>
+            <td style="font-size:.82rem;">コード上限 1,500P<br>→ 計30,000円で到達</td>
+          </tr>
+          <tr>
+            <td><span style="color:var(--blue);font-weight:500;">auコード払い<br>（ローソン以外）</span></td>
+            <td style="font-size:.82rem;">コード払い 5%（残枠）<br>オートチャージ 2%（残枠）</td>
+            <td><span class="rate r2">7% → 2%</span></td>
+            <td style="font-size:.82rem;">コード残350P → +7,000円<br>OC残540P → +27,000円</td>
+          </tr>
+          <tr>
+            <td><span style="color:var(--green);font-weight:500;">auゴールドカード直払い<br>（マネ活プラン+）</span></td>
+            <td style="font-size:.82rem;">カード決済特典 4%<br>+ 通常ポイント 1%</td>
+            <td><span class="rate r3">5%</span></td>
+            <td style="font-size:.82rem;">上限 1,500P<br>→ 30,000円で到達</td>
+          </tr>
+          <tr>
+            <td><span style="color:var(--gray);font-weight:500;">リクルートカード直払い</span></td>
+            <td style="font-size:.82rem;">固定還元</td>
+            <td><span class="rate r4">1.2%</span></td>
+            <td style="font-size:.82rem;">上限なし</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:.8rem;margin-top:.5rem;">※ オートチャージ2%はETC利用あり・家族カードなし・じぶん銀行なしの条件（全5条件中2条件達成）。Pontaカード提示の+0.5%は微小のため本グラフでは省略。</p>
+  </section>
+
+  <!-- メイングラフ -->
+  <section>
+    <div class="section-label">03 — 最適支払いルート（傾き大きい順）</div>
+
+    <div class="legend">
+      <div class="leg-item"><span class="leg-line" style="background:var(--coral);"></span>① ローソン auコード払い</div>
+      <div class="leg-item"><span class="leg-line" style="background:var(--blue);"></span>② auコード払い（ローソン以外）</div>
+      <div class="leg-item"><span class="leg-line" style="background:var(--green);"></span>③ auゴールドカード直払い</div>
+      <div class="leg-item"><span class="leg-line" style="background:var(--gray);"></span>④ リクルートカード</div>
+    </div>
+
+    <div class="chart-wrap">
+      <div class="chart-inner">
+        <canvas id="mainChart" role="img"
+          aria-label="累積支出に対する累積Pontaポイント獲得数。傾きが大きい順に各決済手段を繋いだ一本の折れ線グラフ。上限到達のたびに傾きが緩やかになる。">
+          最適ルートの累積ポイントグラフ。約23,000円でローソンブースト上限、37,000円でコード払い上限、67,000円でカード直払い上限、以降リクルートカードへ切替。
+        </canvas>
+      </div>
+    </div>
+
+    <!-- フェーズ説明カード -->
+    <div class="phases">
+      <div class="phase-card">
+        <div class="phase-num" style="color:var(--coral);">PHASE 01</div>
+        <div class="phase-title">ローソン auコード払い</div>
+        <div class="phase-detail">
+          ブースト6.5%＋コード5%＋OC2%で最高の13.5%還元。<br>
+          ブースト上限1,500Pに約23,000円で到達。<br>
+          以降7%でローソンで30,000円まで使い切る。
+        </div>
+        <span class="phase-cap" style="background:rgba(216,90,48,.12);color:var(--coral);">〜 30,000円 / 最大 3,450P</span>
+      </div>
+      <div class="phase-card">
+        <div class="phase-num" style="color:var(--blue);">PHASE 02</div>
+        <div class="phase-title">auコード払い（ローソン以外）</div>
+        <div class="phase-detail">
+          ①で消費したコード・OC残枠を使い切る。<br>
+          コード残350P→7,000円、OC残540P→27,000円。<br>
+          残枠消化後は傾き2%に低下。
+        </div>
+        <span class="phase-cap" style="background:rgba(24,95,165,.12);color:var(--blue);">〜 37,000円 / さらに最大 890P</span>
+      </div>
+      <div class="phase-card">
+        <div class="phase-num" style="color:var(--green);">PHASE 03</div>
+        <div class="phase-title">auゴールドカード直払い</div>
+        <div class="phase-detail">
+          マネ活プラン+の5%還元（上限1,500P）。<br>
+          コード払いOC残2%より高いので先に使う。<br>
+          30,000円の支出で上限到達。
+        </div>
+        <span class="phase-cap" style="background:rgba(29,158,117,.12);color:var(--green);">〜 67,000円 / さらに最大 1,500P</span>
+      </div>
+      <div class="phase-card">
+        <div class="phase-num" style="color:var(--gray);">PHASE 04</div>
+        <div class="phase-title">リクルートカード</div>
+        <div class="phase-detail">
+          1.2%固定・上限なし。カード直払い上限後は1%に落ちるのでリクルートが逆転。<br>
+          残りのすべての支出はここへ。
+        </div>
+        <span class="phase-cap" style="background:rgba(136,135,128,.1);color:var(--gray);">67,000円〜 / 1.2%で無制限</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 計算方法 -->
+  <section>
+    <div class="section-label">04 — 計算方法・根拠</div>
+
+    <h2>ローソン auコード払いのブースト上限到達額</h2>
+    <div class="formula-block">
+      Pontaパスブースト上限: <span class="hl">1,500P</span><br>
+      ブースト還元率: <span class="hl">6.5%</span>（au回線あり・月15回以上達成）<br>
+      上限到達金額: <span class="hl">1,500 ÷ 0.065 ≈ 23,077円</span><br>
+      ※ 500円STEP切り捨てで <span class="hl">23,000円</span> を使用
+    </div>
+
+    <h2>オートチャージ還元率2%の根拠</h2>
+    <div class="formula-block">
+      ポイントアップリワード（5条件それぞれ+1%）:<br>
+      　<span class="hl2">✓</span> auゴールドカード会員: +1%<br>
+      　<span class="hl2">✓</span> ETCカード年1回以上利用: +1%<br>
+      　✗ auじぶん銀行設定なし<br>
+      　✗ auでんき利用なし<br>
+      　✗ 家族カードなし<br>
+      → 合計 <span class="hl2">2%</span>（上限1,000P/月）
+    </div>
+
+    <h2>auコード払い残枠の計算（フェーズ②）</h2>
+    <div class="formula-block">
+      フェーズ①でローソンに23,000円使用した時点:<br>
+      　コード払い消費: 23,000 × 5% = <span class="hl3">1,150P</span>（上限1,500P）<br>
+      　OC消費: 23,000 × 2% = <span class="hl3">460P</span>（上限1,000P）<br>
+      <br>
+      フェーズ②で使える残枠:<br>
+      　コード残: 1,500 − 1,150 = <span class="hl3">350P</span> → 350 ÷ 0.05 = <span class="hl3">7,000円分</span><br>
+      　OC残: 1,000 − 460 = <span class="hl3">540P</span> → 540 ÷ 0.02 = <span class="hl3">27,000円分</span>
+    </div>
+
+    <h2>フェーズ③をフェーズ②のOC残より先に使う理由</h2>
+    <div class="formula-block">
+      フェーズ②OC残: <span class="hl">2%</span><br>
+      フェーズ③auカード直払い: <span class="hl3">5%</span><br>
+      <br>
+      → 5% &gt; 2% なので auカード直払いを先に使い切る方が合理的<br>
+      → 37,000円時点でコード払い上限到達後、<br>
+      　 即カード直払い（5%）→ 67,000円で上限 → リクルートへ
+    </div>
+  </section>
+
+  <!-- 月間最大ポイントまとめ -->
+  <section>
+    <div class="section-label">05 — 月間最大ポイントまとめ</div>
+    <div class="card" style="padding:0;">
+      <table>
+        <thead>
+          <tr>
+            <th>フェーズ</th>
+            <th>累積支出</th>
+            <th>フェーズ内支出</th>
+            <th>獲得ポイント</th>
+            <th>累積ポイント</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="color:var(--coral);">① ローソン（全域）</td>
+            <td>〜 30,000円</td>
+            <td>30,000円</td>
+            <td>約 3,450P</td>
+            <td>約 3,450P</td>
+          </tr>
+          <tr>
+            <td style="color:var(--blue);">② auコード払い残枠</td>
+            <td>〜 37,000円</td>
+            <td>7,000円</td>
+            <td>約 490P</td>
+            <td>約 3,940P</td>
+          </tr>
+          <tr>
+            <td style="color:var(--green);">③ auカード直払い</td>
+            <td>〜 67,000円</td>
+            <td>30,000円</td>
+            <td>1,500P</td>
+            <td>約 5,440P</td>
+          </tr>
+          <tr>
+            <td style="color:var(--gray);">④ リクルート（以降）</td>
+            <td>67,000円〜</td>
+            <td>無制限</td>
+            <td>1.2%で加算</td>
+            <td>5,440P＋</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:.8rem;margin-top:.5rem;">※ Pontaカード提示（+0.5%）・たぬきの吉日・ウィークリーLAWSONクーポンは別途加算。</p>
+  </section>
+
+  <!-- このガイドについて -->
+  <section>
+    <div class="section-label">06 — このガイドについて</div>
+    <div class="card">
+      <h2>作成経緯</h2>
+      <p>au PAYゴールドカードとリクルートカードを併用してPontaポイント取得を最大化するための調査・分析をClaude（Anthropic）との対話形式で行い、その結果をまとめたものです。</p>
+      <p>auマネ活プラン+・Pontaパスのブースト特典・オートチャージのポイントアップリワードなど、複数の特典が絡み合う複雑な構造を整理し、「傾きが大きい（還元率が高い）順に支出を配分する」という最適化の考え方をグラフで可視化しました。</p>
+      <h2 style="margin-top:1.25rem;">注意事項</h2>
+      <p>各特典の還元率・上限・条件はau/ローソン/リクルートの施策変更により変わる場合があります。本情報は2025年5月時点の調査に基づきます。利用前に各公式サイトでご確認ください。</p>
+      <p>Pontaパスブーストは<strong style="font-weight:500;">毎月エントリーが必要</strong>です。忘れると最大7%（ブースト部分）が適用されません。</p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <p>Ponta Point Strategy Guide — 2025年5月作成 ／ au PAYゴールドカード ✕ リクルートカード最適化</p>
+</footer>
+
+<script>
+// ===== グラフ計算 =====
+// 各フェーズの傾き（還元率）を大きい順に並べた区間定義
+// [累積支出_from, 累積支出_to, 還元率, フェーズ番号]
+
+const SEGMENTS = [
+  // ① ローソン: 0〜23000 (13.5%) ブースト有効
+  [0,      23000,  0.135, 1],
+  // ① ローソン: 23000〜30000 (7%) ブースト上限後
+  [23000,  30000,  0.07,  1],
+  // ② auコード払い残枠（コード5%+OC2%）: 30000〜37000
+  [30000,  37000,  0.07,  2],
+  // ③ auカード直払い5%: 37000〜67000 （OC残2%より高いので先）
+  [37000,  67000,  0.05,  3],
+  // ② auコード払いOC残2%: 67000〜87000
+  // ※ここでOC残540P=27000円分の残りを消化
+  // フェーズ②のOCはコード上限後も続くが5%カードを先に使うため後回し
+  // 67000円時点でOC残: 1000-(23000*0.02)-(7000*0.02)=1000-460-140=400P
+  // 400P÷0.02=20000円分
+  [67000,  87000,  0.02,  2],
+  // ④ リクルートカード1.2%: 87000〜
+  [87000, 200000,  0.012, 4],
+];
+
+const STEP = 500;
+const colors = { 1: '#D85A30', 2: '#185FA5', 3: '#1d9e75', 4: '#888780' };
+
+// 累積ポイント計算
+function buildPoints() {
+  const pts = [{ x: 0, y: 0, phase: 0 }];
+  let cumPts = 0;
+  SEGMENTS.forEach(([from, to, rate, phase]) => {
+    const span = to - from;
+    const steps = Math.max(1, Math.round(span / STEP));
+    for (let i = 1; i <= steps; i++) {
+      const ds = span * i / steps;
+      pts.push({
+        x: from + ds,
+        y: Math.round(cumPts + ds * rate),
+        phase
+      });
+    }
+    cumPts += span * rate;
+  });
+  return pts;
+}
+
+const curve = buildPoints();
+const labels = curve.map(p => {
+  if (p.x === 0) return '0';
+  if (p.x % 10000 === 0) return (p.x / 10000) + '万';
+  if (p.x % 20000 === 0) return (p.x / 10000) + '万';
+  return '';
+});
+
+// フェーズ境界
+const BOUNDARIES = [
+  { x: 30000, fromPhase: 1, toPhase: 2, label: ['① → ②', '3万円'] },
+  { x: 37000, fromPhase: 2, toPhase: 3, label: ['② → ③', '3.7万円'] },
+  { x: 67000, fromPhase: 3, toPhase: 2, label: ['③ → ④', '6.7万円'] },
+  { x: 87000, fromPhase: 2, toPhase: 4, label: ['OC終 → ④', '8.7万円'] },
+];
+
+// フェーズ別データセット
+function phaseData(phaseNum, fromX, toX) {
+  return curve.map(p => {
+    if (p.phase === phaseNum && p.x >= fromX && p.x <= toX) return p.y;
+    // 境界点をつなぐ
+    if (p.x === fromX || p.x === toX) {
+      const near = curve.find(q => q.x === p.x);
+      if (near) return near.y;
+    }
+    return null;
+  });
+}
+
+const datasets = [
+  // ① ローソン 0〜30000
+  { label:'①ローソン', data: curve.map(p => p.x <= 30000 && p.phase === 1 ? p.y : null), borderColor:'#D85A30', borderWidth:3.5, pointRadius:0, tension:0, spanGaps:false, fill:false },
+  // ② auコード 30000〜37000
+  { label:'②auコード（前半）', data: curve.map(p => p.x >= 30000 && p.x <= 37000 && p.phase === 2 ? p.y : null), borderColor:'#185FA5', borderWidth:3.5, pointRadius:0, tension:0, spanGaps:false, fill:false },
+  // ③ auカード 37000〜67000
+  { label:'③auカード', data: curve.map(p => p.x >= 37000 && p.x <= 67000 && p.phase === 3 ? p.y : null), borderColor:'#1d9e75', borderWidth:3.5, pointRadius:0, tension:0, spanGaps:false, fill:false },
+  // ② auコードOC残 67000〜87000
+  { label:'②auコード（OC残）', data: curve.map(p => p.x >= 67000 && p.x <= 87000 && p.phase === 2 ? p.y : null), borderColor:'#185FA5', borderWidth:2.5, borderDash:[5,3], pointRadius:0, tension:0, spanGaps:false, fill:false },
+  // ④ リクルート 87000〜
+  { label:'④リクルート', data: curve.map(p => p.x >= 87000 && p.phase === 4 ? p.y : null), borderColor:'#888780', borderWidth:3, borderDash:[3,5], pointRadius:0, tension:0, spanGaps:false, fill:false },
+];
+
+// 境界接続（前後のデータセットをつなぐ点）
+[
+  [0, 30000], [1, 30000], [1, 37000], [2, 37000],
+  [2, 67000], [3, 67000], [3, 87000], [4, 87000]
+].forEach(([dsIdx, x]) => {
+  const ptIdx = curve.findIndex(p => p.x >= x);
+  if (ptIdx >= 0) datasets[dsIdx].data[ptIdx] = curve[ptIdx].y;
+});
+
+const chart = new Chart(document.getElementById('mainChart'), {
+  type: 'line',
+  data: { labels, datasets },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#1a1a1a',
+        borderColor: '#2e2e2e',
+        borderWidth: 1,
+        titleColor: '#888',
+        bodyColor: '#e8e6e0',
+        padding: 10,
+        callbacks: {
+          title: items => {
+            const x = curve[items[0].dataIndex]?.x || 0;
+            return '累積支出: ' + (x >= 10000 ? (x / 10000).toFixed(1) + '万' : x) + '円';
+          },
+          label: item => {
+            if (item.raw === null) return null;
+            return item.dataset.label + ': 累計 ' + item.raw + 'P';
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        title: { display: true, text: '月間累積支出（全フェーズ通算）', color: '#666', font: { size: 11, family: "'DM Mono', monospace" } },
+        ticks: { color: '#555', font: { size: 10 }, callback: (v, i) => labels[i] || '' },
+        grid: { color: 'rgba(255,255,255,0.04)' }
+      },
+      y: {
+        title: { display: true, text: '累積獲得Pontaポイント（P）', color: '#666', font: { size: 11, family: "'DM Mono', monospace" } },
+        ticks: { color: '#555', font: { size: 10 }, callback: v => v + 'P' },
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        min: 0
+      }
+    }
+  }
+});
+
+// 切替ライン描画
+const canvas = document.getElementById('mainChart');
+setTimeout(() => {
+  const ctx = canvas.getContext('2d');
+  const area = chart.chartArea;
+  const xsc = chart.scales.x;
+  const ysc = chart.scales.y;
+
+  const marks = [
+    { x: 30000, color: '#D85A30', lines: ['① → ②', '3万円'] },
+    { x: 37000, color: '#185FA5', lines: ['② → ③', '3.7万円'] },
+    { x: 67000, color: '#1d9e75', lines: ['③ → ②OC', '6.7万円'] },
+    { x: 87000, color: '#185FA5', lines: ['② → ④', '8.7万円'] },
+  ];
+
+  marks.forEach((m, i) => {
+    const idx = curve.findIndex(p => p.x >= m.x);
+    if (idx < 0) return;
+    const px = xsc.getPixelForValue(idx);
+    const py = ysc.getPixelForValue(curve[idx].y);
+
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = m.color;
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.45;
+    ctx.beginPath();
+    ctx.moveTo(px, area.top);
+    ctx.lineTo(px, area.bottom);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(px, py, 4, 0, Math.PI * 2);
+    ctx.fillStyle = m.color;
+    ctx.globalAlpha = 0.85;
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.font = '500 10px "DM Mono", monospace';
+    ctx.fillStyle = m.color;
+    ctx.globalAlpha = 0.85;
+    const lx = px + 5;
+    const ly = area.top + 16 + i * 42;
+    m.lines.forEach((t, j) => ctx.fillText(t, lx, ly + j * 13));
+    ctx.restore();
+  });
+}, 500);
+</script>
+</body>
+</html>
